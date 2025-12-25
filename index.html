@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Hokm — Modern UI (Tam Entegre)</title>
+<style>
+  :root{
+    --bg1:#022b1a;
+    --bg2:#06452d;
+    --panel:#f8fafc;
+    --card-shadow:0 6px 16px rgba(0,0,0,0.45);
+  }
+  body{
+    margin:0;
+    font-family:system-ui,Segoe UI,Roboto,Arial;
+    background:linear-gradient(180deg,var(--bg1),var(--bg2));
+    color:#e6f7f2;
+    overflow:hidden;
+  }
+
+  /* Layout */
+  .table-wrapper{
+    width:100vw;
+    height:100vh;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    justify-content:center;
+    position:relative;
+  }
+
+  header{
+    position:absolute;
+    top:12px;
+    left:50%;
+    transform:translateX(-50%);
+    display:flex;
+    gap:12px;
+    align-items:center;
+    padding:8px 14px;
+    background:rgba(0,0,0,0.25);
+    border-radius:12px;
+    backdrop-filter:blur(8px);
+  }
+  header h1{margin:0;font-size:18px;}
+  select,button{
+    padding:8px 12px;
+    border-radius:8px;
+    border:0;
+    background:#06b6a4;
+    color:#042;
+    cursor:pointer;
+    font-weight:600;
+  }
+
+  /* Player zones */
+  .player-area{
+    position:absolute;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:6px;
+    pointer-events: none; /* base; card clicks enabled individually */
+  }
+  .player-name{
+    font-weight:700;
+    margin-bottom:6px;
+    pointer-events: auto;
+    background:rgba(0,0,0,0.25);
+    padding:6px 10px;
+    border-radius:8px;
+    font-size:13px;
+  }
+
+  /* Positions */
+  #north-area{ top:4%; left:50%; transform:translateX(-50%); }
+  #south-area{ bottom:4%; left:50%; transform:translateX(-50%); }
+  #east-area{ right:2.5%; top:50%; transform:translateY(-50%); }
+  #west-area{ left:2.5%; top:50%; transform:translateY(-50%); }
+
+  /* Hands */
+  .hand{
+    display:flex;
+    gap:8px;
+    overflow-x:auto;
+    padding:6px;
+    max-width:70vw;
+    pointer-events: auto;
+  }
+  .hand.compact{ flex-direction:column; max-height:40vh; gap:6px; }
+
+  .card{
+    width:78px;
+    height:110px;
+    border-radius:8px;
+    box-shadow:var(--card-shadow);
+    flex:0 0 auto;
+    user-select:none;
+    -webkit-user-drag:none;
+    cursor: pointer;
+    transition: transform 140ms ease;
+    background-position:center;
+    background-size:cover;
+  }
+  .card:active{ transform: translateY(-6px) scale(.98); }
+
+  /* Center table area */
+  .center-table{
+    position:absolute;
+    top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    width:480px; height:340px;
+    border-radius:20px;
+    background:rgba(255,255,255,0.04);
+    backdrop-filter:blur(6px);
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+
+  .trick-area{
+    width:100%; height:100%; position:relative;
+  }
+  .trick-card{
+    width:90px; position:absolute; border-radius:8px; box-shadow:var(--card-shadow);
+  }
+
+  /* Log Panel */
+  .log-panel{
+    position:absolute;
+    bottom:10px; right:10px;
+    width:300px; height:240px;
+    background:rgba(0,0,0,0.3);
+    border-radius:12px;
+    padding:10px;
+    overflow:auto;
+    font-size:13px;
+  }
+
+  .info-strip{
+    position:absolute;
+    top:70px;
+    left:50%;
+    transform:translateX(-50%);
+    background:rgba(255,255,255,0.06);
+    padding:8px 14px;
+    border-radius:10px;
+    font-size:14px;
+  }
+
+  /* small responsive adjustments */
+  @media(max-width:900px){
+    .center-table{ width:92vw; height:280px; }
+    .hand{ max-width:84vw; }
+  }
+  .match-panel{
+  position:absolute;
+  bottom:14px;
+  right:14px;
+  width:280px;
+  background:linear-gradient(180deg,rgba(0,0,0,0.55),rgba(0,0,0,0.35));
+  backdrop-filter:blur(10px);
+  border-radius:18px;
+  padding:16px;
+  box-shadow:0 14px 32px rgba(0,0,0,0.6);
+  font-size:14px;
+}
+
+.match-title{
+  text-align:center;
+  font-weight:900;
+  letter-spacing:1px;
+  color:#9ff5e1;
+  margin-bottom:12px;
+}
+
+.teams{
+  display:flex;
+  justify-content:space-between;
+  gap:10px;
+}
+
+.team{
+  flex:1;
+  background:rgba(255,255,255,0.08);
+  border-radius:12px;
+  padding:10px;
+  text-align:center;
+}
+
+.team-name{
+  font-size:12px;
+  opacity:0.85;
+}
+
+.team-score{
+  font-size:26px;
+  font-weight:900;
+  margin-top:4px;
+}
+
+.section{
+  margin-top:12px;
+  padding-top:10px;
+  border-top:1px solid rgba(255,255,255,0.15);
+}
+
+.row{
+  display:flex;
+  justify-content:space-between;
+  margin:6px 0;
+  font-size:13px;
+}
+
+.match-status{
+  margin-top:12px;
+  text-align:center;
+  padding:8px;
+  border-radius:10px;
+  background:rgba(6,182,164,0.25);
+  font-weight:800;
+  color:#dffaf4;
+}
+
+</style>
+</head>
+<body>
+<div class="table-wrapper">
+
+  <header>
+    <h1>HOKM — Modern</h1>
+    <label style="color:#dff6ef;font-weight:600">Zorluk</label>
+    <select id="difficulty"><option value="easy">Kolay</option><option value="normal" selected>Normal</option><option value="hard">Zor</option></select>
+    <button id="startBtn">Oyunu Başlat</button>
+    <button id="newRoundBtn" style="display:none">Yeni Raund</button>
+    <button id="nextTrickBtn" style="display:none">Sonraki El</button>
+    <button id="showMyHandBtn">Ellerimi Göster/Gizle</button>
+  </header>
+
+  <div class="info-strip" id="info">Hazır</div>
+
+  <!-- NORTH -->
+  <div id="north-area" class="player-area">
+    <div class="player-name">North — Takım Arkadaşınız</div>
+    <div class="hand" id="hand-north"></div>
+  </div>
+
+  <!-- SOUTH -->
+  <div id="south-area" class="player-area">
+    <div class="player-name">South — Siz</div>
+    <div class="hand" id="hand-south"></div>
+  </div>
+
+  <!-- EAST -->
+  <div id="east-area" class="player-area">
+    <div class="player-name">East — Rakip</div>
+    <div class="hand compact" id="hand-east"></div>
+  </div>
+
+  <!-- WEST -->
+  <div id="west-area" class="player-area">
+    <div class="player-name">West — Rakip</div>
+    <div class="hand compact" id="hand-west"></div>
+  </div>
+
+  <!-- TABLE CENTER -->
+  <div class="center-table">
+    <div class="trick-area" id="trickArea"></div>
+  </div>
+
+  <!-- Log -->
+   <div class="match-panel" id="matchPanel">
+
+  <div class="match-title">MAÇ TABLOSU</div>
+
+  <div class="teams">
+    <div class="team team-a">
+      <div class="team-name">Siz + North</div>
+      <div class="team-score" id="team0Score">0</div>
+    </div>
+
+    <div class="team team-b">
+      <div class="team-name">East + West</div>
+      <div class="team-score" id="team1Score">0</div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="row"><span>Bu Raund</span><span id="roundHands">0 - 0</span></div>
+    <div class="row"><span>Deklarer</span><span id="panelDeclarer">—</span></div>
+    <div class="row"><span>Hüküm</span><span id="panelTrump">—</span></div>
+    <div class="row"><span>Sıra</span><span id="panelTurn">—</span></div>
+  </div>
+
+  <div class="match-status" id="panelStatus">Hazır</div>
+
+</div>
+
+</div>
+
+<script>
+/* --------- ENTEGRE OYUN JS (adapted) ---------- */
+
+/* ------------- Utility & Assets ------------- */
+const suitNames = { 'S':'spades','H':'hearts','D':'diamonds','C':'clubs' };
+const rankNames = {'A':'ace','K':'king','Q':'queen','J':'jack','10':'10','9':'9','8':'8','7':'7','6':'6','5':'5','4':'4','3':'3','2':'2'};
+function cardImageUrl(card){
+  const r = rankNames[card.rank];
+  const s = suitNames[card.suit];
+  return `https://raw.githubusercontent.com/hayeah/playing-cards-assets/master/png/${r}_of_${s}.png`;
+}
+function backImageUrl(){ return 'https://raw.githubusercontent.com/hayeah/playing-cards-assets/master/png/back_blue.png'; }
+function shuffle(a){ for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } }
+
+/* ------------- DOM refs ------------- */
+const logEl = document.getElementById('log');
+const infoEl = document.getElementById('info');
+const startBtn = document.getElementById('startBtn');
+const newRoundBtn = document.getElementById('newRoundBtn');
+const nextTrickBtn = document.getElementById('nextTrickBtn');
+const showMyHandBtn = document.getElementById('showMyHandBtn');
+const difficultySel = document.getElementById('difficulty');
+
+const handEls = {
+  0: document.getElementById('hand-north'),
+  1: document.getElementById('hand-east'),
+  2: document.getElementById('hand-west'),
+  3: document.getElementById('hand-south'),
+};
+const trickArea = document.getElementById('trickArea');
+
+/* ------------- Game state ------------- */
+let deck = [];
+let hands = [ [],[],[],[] ]; // index order: 0=north (partner),1=east,2=west,3=south(user)
+let declarer = null;
+let trump = null; // 'S','H','D','C' or null
+let currentLeader = null;
+let currentTrick = []; // array of {playerIndex, card}
+let handsWon = [0,0]; // team0 (north+south), team1 (east+west)
+let scores = [0,0];
+let showMyHand = true;
+
+/* ------------- Logging ------------- */
+function log(msg){
+  // log kapalı — bilinçli olarak boş
+}
+
+/* ------------- Deck helpers ------------- */
+const SUITS = ['S','H','D','C'];
+const RANKS = ['A','K','Q','J','10','9','8','7','6','5','4','3','2'];
+
+function makeDeck(){
+  const d = [];
+  for(const s of SUITS) for(const r of RANKS) d.push({suit:s,rank:r});
+  return d;
+}
+
+/* ------------- Render ------------- */
+function renderHands(){
+  for(let i=0;i<4;i++){
+    const el = handEls[i];
+    el.innerHTML = '';
+    const isUser = (i===3);
+    const reveal = isUser ? showMyHand : false;
+    for(let j=0;j<hands[i].length;j++){
+      const c = hands[i][j];
+      const cardDiv = document.createElement('div');
+      cardDiv.className = 'card';
+      cardDiv.dataset.player = i;
+      cardDiv.dataset.index = j;
+      if(reveal) cardDiv.style.backgroundImage = `url(${cardImageUrl(c)})`;
+      else cardDiv.style.backgroundImage = `url(${backImageUrl()})`;
+      // user's cards clickable when revealed
+      if(isUser && reveal){
+        cardDiv.style.cursor = 'pointer';
+        cardDiv.onclick = ()=> onUserCardClick(j);
+      } else {
+        cardDiv.onclick = null;
+      }
+      el.appendChild(cardDiv);
+    }
+  }
+  renderTrick();
+  updateInfo();
+}
+
+function renderTrick(){
+  trickArea.innerHTML = '';
+  // positions for player indexes relative to center (north=0,east=1,west=2,south=3)
+  const pos = {
+    0:{left:'50%',top:'6%',transform:'translate(-50%,0)'},
+    1:{left:'86%',top:'48%',transform:'translate(-50%,-50%)'},
+    2:{left:'14%',top:'48%',transform:'translate(-50%,-50%)'},
+    3:{left:'50%',top:'76%',transform:'translate(-50%,-50%)'}
+  };
+  for(const t of currentTrick){
+    const img = document.createElement('img');
+    img.className = 'trick-card';
+    img.src = cardImageUrl(t.card);
+    img.style.position='absolute';
+    img.style.left = pos[t.playerIndex].left;
+    img.style.top = pos[t.playerIndex].top;
+    img.style.transform = pos[t.playerIndex].transform;
+    trickArea.appendChild(img);
+  }
+}
+
+/* ------------- Info ------------- */
+function updateInfo(){
+  document.getElementById('team0Score').innerText = scores[0];
+  document.getElementById('team1Score').innerText = scores[1];
+  document.getElementById('roundHands').innerText =
+    `${handsWon[0]} - ${handsWon[1]}`;
+
+  document.getElementById('panelDeclarer').innerText =
+    declarer===null ? '—' : 'P'+declarer;
+
+  document.getElementById('panelTrump').innerText = trump || 'Yok';
+
+  document.getElementById('panelTurn').innerText =
+    currentLeader===null ? '—' : 'P'+currentLeader;
+}
+
+
+/* ------------- Game flow ------------- */
+function startGame(){
+  document.getElementById('panelStatus').innerText = 'Oyun başladı';
+
+  // reset
+  deck = makeDeck(); shuffle(deck);
+  hands = [[],[],[],[]];
+  declarer = null; trump = null; currentLeader = null;
+  currentTrick = []; handsWon=[0,0]; scores=[0,0];
+  showMyHand = true;
+  log('Yeni oyun başlıyor...');
+  // reveal 1 card each to select declarer (first Ace)
+  const revealed = [];
+  for(let i=0;i<4;i++) revealed.push(deck.pop());
+  log('Açık kartlar: ' + revealed.map((c,i)=>`P${i}:${c.rank}${c.suit}`).join(' | '));
+  let idxAce = revealed.findIndex(c=>c.rank==='A');
+  if(idxAce === -1) idxAce = Math.floor(Math.random()*4);
+  declarer = idxAce;
+  log('Deklarer: P' + declarer);
+  // shuffle again then deal 5 each starting from declarer
+  shuffle(deck);
+  for(let r=0;r<5;r++){
+    for(let i=0;i<4;i++){
+      const idx = (declarer + i) % 4;
+      hands[idx].push(deck.pop());
+    }
+  }
+  renderHands();
+  // ask for trump
+  if(declarer === 3){ // user is index 3 (south)
+    let choice = prompt('Siz declarer seçildiniz. Hangi hükm? (S,H,D,C — yok için ENTER)');
+    if(choice===null) choice=''; choice = choice.trim().toUpperCase();
+    trump = (['S','H','D','C'].includes(choice))?choice:null;
+    log('Siz hükmü seçtiniz: ' + (trump||'yok'));
+    giveRemainingFour();
+  } else {
+    trump = chooseTrumpForAI(hands[declarer]);
+    log(`AI (P${declarer}) hükmü seçti: ${trump||'yok'}`);
+    giveRemainingFour();
+  }
+}
+
+function giveRemainingFour(){
+  for(let r=0;r<4;r++){
+    for(let i=0;i<4;i++){
+      const idx = (declarer + i) % 4;
+      hands[idx].push(deck.pop());
+    }
+  }
+  // verify 13 cards
+  for(let i=0;i<4;i++){
+    if(hands[i].length !== 13) log(`UYARI: P${i} el sayısı ${hands[i].length}`);
+  }
+  // sort each hand by rank descending for nicer display (not required)
+  for(let i=0;i<4;i++){
+    hands[i].sort((a,b)=> rankValue(b.rank) - rankValue(a.rank));
+  }
+  currentLeader = declarer;
+  renderHands();
+  log('Dağıtım tamam. Her oyuncuda 13 kart var. Oyun başlıyor...');
+  // start first trick after short delay
+  setTimeout(()=> playTrick(), 700);
+}
+
+/* ------------- AI trump selection ------------- */
+function chooseTrumpForAI(hand){
+  const weight = {'S':0,'H':0,'D':0,'C':0};
+  for(const c of hand){ const v = rankValue(c.rank); if(v>=10) weight[c.suit]+=v; }
+  let best='H',bv=-1;
+  for(const s of SUITS){ if(weight[s]>bv){bv=weight[s];best=s} }
+  return best;
+}
+
+/* ------------- Trick flow ------------- */
+function playTrick(){
+  currentTrick = [];
+  renderTrick();
+  const order = [];
+  for(let i=0;i<4;i++) order.push((currentLeader + i) % 4);
+  playTurnSequence(order,0);
+}
+
+function playTurnSequence(order, idx){
+  if(idx >= order.length){
+    // evaluate trick
+    const winner = evaluateTrick(currentTrick);
+    const team = (winner === 0 || winner === 3) ? 0 : 1;
+    if(team===0) handsWon[0]++; else handsWon[1]++;
+    log(`El: ${currentTrick.map(t=>`P${t.playerIndex}:${t.card.rank}${t.card.suit}`).join(' | ')} => Kazanan: P${winner}`);
+    currentLeader = winner;
+    currentTrick = [];
+    renderHands();
+    updateInfo();
+    // check end of round
+    if(hands[0].length === 0){
+      finishRound(); return;
+    }
+    // continue next trick after delay
+    setTimeout(()=> playTrick(), 700);
+    return;
+  }
+  const player = order[idx];
+  if(player === 3){ // user (south) index 3
+    log('Sıra sizde. Bir kart seçin.');
+    // set waiting state
+    window._waiting = { order, idx };
+    return;
+  } else {
+    // AI plays
+    setTimeout(()=>{
+      const card = aiChooseCard(player);
+      playCard(player, card);
+      playTurnSequence(order, idx+1);
+    }, 300 + Math.random()*300);
+  }
+}
+
+/* ------------- User interaction ------------- */
+function onUserCardClick(handIndex){
+  if(!window._waiting) return;
+
+  const { order, idx } = window._waiting;
+  const card = hands[3][handIndex];
+
+  // ❌ Kural dışıysa oynatMA
+  if(!isCardPlayable(3, card, currentTrick)){
+    log('Bu kart kurala uymuyor.');
+    return;
+  }
+
+  // ✅ Geçerliyse oyna
+  playCard(3, card);
+  delete window._waiting;
+  playTurnSequence(order, idx+1);
+}
+
+
+/* ------------- playCard & validation ------------- */
+function playCard(playerIndex, card){
+  // remove from hand
+  const i = hands[playerIndex].findIndex(c=> c.suit===card.suit && c.rank===card.rank);
+  if(i===-1){ log(`HATA: P${playerIndex} kart bulunamadı ${card.rank}${card.suit}`); return; }
+  hands[playerIndex].splice(i,1);
+  currentTrick.push({ playerIndex, card });
+  renderHands();
+  renderTrick();
+}
+
+/* ------------- Follow-suit rule ------------- */
+function isCardPlayable(playerIdx, card, trickArr){
+  if(trickArr.length === 0) return true;
+  const leadSuit = trickArr[0].card.suit;
+  const hasLead = hands[playerIdx].some(c=> c.suit === leadSuit);
+  if(hasLead && card.suit !== leadSuit) return false;
+  return true;
+}
+
+/* ------------- Evaluate trick winner ------------- */
+function evaluateTrick(trickArr){
+  // trickArr: array of {playerIndex, card} in play order
+  let bestIdx = 0;
+  for(let i=1;i<trickArr.length;i++){
+    const cand = trickArr[i].card;
+    const best = trickArr[bestIdx].card;
+    if(cand.suit === best.suit){
+      if(rankValue(cand.rank) > rankValue(best.rank)) bestIdx = i;
+    } else {
+      // trump checks
+      if(trump && cand.suit === trump && best.suit !== trump) bestIdx = i;
+      else if(trump && best.suit === trump && cand.suit !== trump) { /* best stays */ }
+      else {
+        if(cand.suit === trickArr[0].card.suit && best.suit !== trickArr[0].card.suit) bestIdx = i;
+      }
+    }
+  }
+  // winner player index (absolute)
+  return trickArr[bestIdx].playerIndex;
+}
+
+/* ------------- Finish round (scores) ------------- */
+function finishRound(){
+  const winnerTeam = (handsWon[0] > handsWon[1]) ? 0 : 1;
+  let pts = 1;
+  const declarerTeam = (declarer===0 || declarer===3) ? 0 : 1;
+
+  if(handsWon[winnerTeam] === 7 && handsWon[1-winnerTeam] === 0){
+    if(winnerTeam === declarerTeam){
+      pts = 2;
+      log('Deklarer takımı KOT oldu (2 puan)');
+    } else {
+      pts = 3;
+      log('Deklarer takımı PERKOT oldu (3 puan)');
+    }
+  }
+
+  scores[winnerTeam] += pts;
+
+  log(`Raund bitti → ${handsWon[0]} - ${handsWon[1]} | +${pts} puan`);
+  updateInfo();
+
+  // 🏆 MAÇ BİTTİ Mİ?
+  if(scores[winnerTeam] >= 7){
+    endMatch(winnerTeam);
+    
+    return;
+  }
+
+  newRoundBtn.style.display = 'inline-block';
+  nextTrickBtn.style.display = 'none';
+  document.getElementById('panelStatus').innerText = 'Raund bitti';
+
+}
+function endMatch(winnerTeam){
+  
+  log('==========================');
+  log(`🏆 MAÇ BİTTİ!`);
+  document.getElementById('panelStatus').innerText =
+  `🏆 Kazanan: ${winnerTeam===0?'Siz + North':'East + West'}`;
+  log(`Final Skor: ${scores[0]} - ${scores[1]}`);
+  log('==========================');
+
+  infoEl.innerText = `🏆 MAÇ BİTTİ — Kazanan: ${winnerTeam === 0 ? 'Siz + North' : 'Rakipler'}`;
+
+  // oyunu kilitle
+  window._waiting = null;
+  currentTrick = [];
+
+  // butonlar
+  startBtn.style.display = 'inline-block';
+  newRoundBtn.style.display = 'none';
+  nextTrickBtn.style.display = 'none';
+}
+
+
+
+/* ------------- AI decision (simple but difficulty-aware) ------------- */
+function aiChooseCard(playerIdx){
+  const cfg = difficultySel.value; // 'easy','normal','hard'
+  const hand = hands[playerIdx];
+  // if must follow suit
+  if(currentTrick.length === 0){
+    // leading
+    if(cfg === 'easy') return randomFrom(hand);
+    if(cfg === 'normal'){
+      // lead medium high non-trump else random
+      const nonTrumps = hand.filter(c=> c.suit !== trump);
+      if(nonTrumps.length) return medianByRank(nonTrumps);
+      return randomFrom(hand);
+    }
+    // hard
+    const trumps = hand.filter(c=> c.suit === trump);
+    if(trumps.length) return highest(trumps);
+    return highest(hand);
+  } else {
+    const leadSuit = currentTrick[0].card.suit;
+    const follow = hand.filter(c=> c.suit === leadSuit);
+    if(follow.length > 0){
+      // try minimal winning if possible
+      const currentBest = bestSoFar(currentTrick);
+      const winning = follow.filter(c=>{
+        if(currentBest.card.suit === c.suit) return rankValue(c.rank) > rankValue(currentBest.card.rank);
+        if(trump && c.suit === trump && currentBest.card.suit !== trump) return true;
+        return false;
+      });
+      if(winning.length>0){
+        if(cfg==='easy') return randomFrom(winning);
+        if(cfg==='normal') return lowest(winning);
+        return highest(winning);
+      } else {
+        return lowest(follow);
+      }
+    } else {
+      // cannot follow
+      const trumps = hand.filter(c=> c.suit === trump);
+      if(trumps.length > 0){
+        if(cfg==='easy'){ if(Math.random()<0.6) return lowest(trumps); else return randomFrom(hand); }
+        if(cfg==='normal'){ const currentBest=bestSoFar(currentTrick); const win = trumps.filter(t=> currentBest.card.suit===trump?rankValue(t.rank)>rankValue(currentBest.card.rank):true); if(win.length) return lowest(win); return lowest(trumps); }
+        return lowest(trumps);
+      }
+      // dump lowest
+      return lowest(hand);
+    }
+  }
+}
+
+/* ------------- Small helpers for AI ------------- */
+function randomFrom(a){ return a[Math.floor(Math.random()*a.length)]; }
+function rankValue(r){ const map={'2':2,'3':3,'4':4,'5':5,'6':6,'7':7,'8':8,'9':9,'10':10,'J':11,'Q':12,'K':13,'A':14}; return map[r]; }
+function highest(arr){ return arr.slice().sort((a,b)=>rankValue(b.rank)-rankValue(a.rank))[0]; }
+function lowest(arr){ return arr.slice().sort((a,b)=>rankValue(a.rank)-rankValue(b.rank))[0]; }
+function medianByRank(arr){ if(arr.length===0) return randomFrom(arr); const s=arr.slice().sort((a,b)=>rankValue(b.rank)-rankValue(a.rank)); return s[Math.floor(s.length/2)]; }
+function bestSoFar(trickArr){ let best = trickArr[0]; for(let i=1;i<trickArr.length;i++){ const t=trickArr[i]; const b=best.card; const c=t.card; if(c.suit===b.suit){ if(rankValue(c.rank)>rankValue(b.rank)) best=t; } else { if(trump && c.suit===trump && b.suit!==trump) best=t; else if(trump && b.suit===trump && c.suit!==trump){} else { if(c.suit===trickArr[0].card.suit && b.suit!==trickArr[0].card.suit) best=t; } } } return best; }
+
+/* ------------- UI buttons ------------- */
+startBtn.onclick = ()=> {
+  startBtn.style.display='none';
+  newRoundBtn.style.display='none';
+  startGame();
+};
+newRoundBtn.onclick = ()=> {
+  startBtn.style.display='inline-block';
+  newRoundBtn.style.display='none';
+  log('Yeni raund için Başlat tuşuna basın.');
+};
+nextTrickBtn.onclick = ()=> playTrick();
+showMyHandBtn.onclick = ()=> { showMyHand = !showMyHand; renderHands(); };
+
+/* ------------- Initial render ------------- */
+renderHands();
+log('Sayfa hazır — Başlat düğmesine basın.');
+</script>
+</body>
+</html>
